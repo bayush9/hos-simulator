@@ -1,0 +1,26 @@
+{
+  "name": "hos-simulator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Testing tool for @truckxinc/truckx-hos scanAllStates with time-travel",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@sinonjs/fake-timers": "^11.2.2",
+    "@truckxinc/truckx-hos": "file:../truckx-hos",
+    "lodash": "^4.17.21",
+    "lz-string": "^1.5.0",
+    "moment": "^2.30.1",
+    "moment-timezone": "^0.5.47",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}
