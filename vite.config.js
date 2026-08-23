@@ -16,7 +16,14 @@ function readHosVersion() {
 
 export default defineConfig({
   plugins: [react()],
+  base: './',
   server: { port: 5173, open: true },
+  build: {
+    outDir: 'docs',
+    // docs/screenshots is committed and referenced by README.md — don't let
+    // Vite wipe the whole outDir before writing the build.
+    emptyOutDir: false
+  },
   define: {
     __HOS_VERSION__: JSON.stringify(readHosVersion())
   }
