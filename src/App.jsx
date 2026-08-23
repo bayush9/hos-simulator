@@ -63,7 +63,7 @@ export default function App() {
     <div className="app">
       <div className="app-brand">
         <img
-          src="/truckx-logo.png"
+          src={`${import.meta.env.BASE_URL}truckx-logo.png`}
           alt="TruckX"
           onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.nextElementSibling.style.display = 'inline'; }}
         />
