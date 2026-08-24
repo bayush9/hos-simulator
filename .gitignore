@@ -6,3 +6,8 @@ node_modules
 *.log
 .vite
 _to_delete/
+
+# Vendored source snapshots of past @truckxinc/truckx-hos versions — fetched
+# dynamically from the registry by scripts/fetch-hos-versions.mjs (predev/
+# prebuild). Not committed: regenerated fresh every dev/build.
+src/vendor/hos/

@@ -5,13 +5,16 @@
   "type": "module",
   "description": "Testing tool for @truckxinc/truckx-hos scanAllStates with time-travel",
   "scripts": {
+    "predev": "npm run fetch:hos-versions",
     "dev": "vite",
+    "prebuild": "npm run fetch:hos-versions",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "fetch:hos-versions": "node scripts/fetch-hos-versions.mjs"
   },
   "dependencies": {
     "@sinonjs/fake-timers": "^11.2.2",
-    "@truckxinc/truckx-hos": "file:../truckx-hos",
+    "@truckxinc/truckx-hos": "^1.0.44",
     "lodash": "^4.17.21",
     "lz-string": "^1.5.0",
     "moment": "^2.30.1",

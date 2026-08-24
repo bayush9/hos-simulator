@@ -1,11 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import moment from 'moment-timezone';
 import ControlsPanel from './components/ControlsPanel.jsx';
 import EventTimeline from './components/EventTimeline.jsx';
 import ResultsPanel from './components/ResultsPanel.jsx';
 import { runScan } from './hos/runScan.js';
+import { HOS_VERSION_OPTIONS, DEFAULT_HOS_VERSION } from './hos/versions.js';
 import { SEED, buildSeed } from './data/seed.js';
 import { readStateFromLocation, writeStateToLocation } from './utils/urlState.js';
+
+const CURRENT_LIB_VERSION =
+  // eslint-disable-next-line no-undef
+  typeof __HOS_VERSION__ !== 'undefined' ? __HOS_VERSION__ : '?';
 
 export default function App() {
   const initial = useMemo(() => readStateFromLocation() || SEED, []);
@@ -15,6 +20,7 @@ export default function App() {
   const [hosSettings,   setHosSettings] = useState(initial.hosSettings ?? SEED.hosSettings);
   const [exemptions,    setExemptions]  = useState(initial.exemptions ?? []);
   const [eventList,     setEventList]   = useState(initial.eventList ?? SEED.eventList);
+  const [hosVersion,    setHosVersion]  = useState(initial.hosVersion ?? DEFAULT_HOS_VERSION);
 
   const payload = useMemo(() => ({
     simulatedNow: simulatedNow || null,
@@ -22,13 +28,14 @@ export default function App() {
     hosSettings,
     prevDayInfo: null,
     exemptions,
-    eventList
-  }), [simulatedNow, lastDay, hosSettings, exemptions, eventList]);
+    eventList,
+    version: hosVersion
+  }), [simulatedNow, lastDay, hosSettings, exemptions, eventList, hosVersion]);
 
   // Persist to URL so a bad case is one link
   useEffect(() => {
-    writeStateToLocation({ simulatedNow, lastDay, hosSettings, exemptions, eventList });
-  }, [simulatedNow, lastDay, hosSettings, exemptions, eventList]);
+    writeStateToLocation({ simulatedNow, lastDay, hosSettings, exemptions, eventList, hosVersion });
+  }, [simulatedNow, lastDay, hosSettings, exemptions, eventList, hosVersion]);
 
   // Ticking clock, only in real-now mode.  Both drives the header display AND
   // forces scan re-run so drive/shift-left tiles decrement each second.
@@ -39,11 +46,21 @@ export default function App() {
     return () => clearInterval(id);
   }, [simulatedNow]);
 
-  const scan = useMemo(
-    () => runScan(payload),
-    [payload, nowTick]                          // eslint-disable-line react-hooks/exhaustive-deps
-  );
-
+  // runScan is async (the selected library version loads via dynamic
+  // import), so it can't live in a plain useMemo. A sequence ref guards
+  // against a slow-loading older version's response landing after a newer
+  // request already resolved.
+  const [scan, setScan] = useState({ result: null, visuals: null, error: null, sortedEventList: [] });
+  const scanSeq = useRef(0);
+  useEffect(() => {
+    const seq = ++scanSeq.current;
+    let cancelled = false;
+    runScan(payload).then((next) => {
+      if (cancelled || seq !== scanSeq.current) return;
+      setScan(next);
+    });
+    return () => { cancelled = true; };
+  }, [payload, nowTick]);                       // eslint-disable-line react-hooks/exhaustive-deps
 
   const reset = () => {
     history.replaceState(null, '', window.location.pathname);
@@ -53,6 +70,7 @@ export default function App() {
     setHosSettings(fresh.hosSettings);
     setExemptions([]);
     setEventList(fresh.eventList);
+    setHosVersion(DEFAULT_HOS_VERSION);
   };
 
   const shareUrl = async () => {
@@ -71,8 +89,19 @@ export default function App() {
         <div className="brand-meta">
           <div className="brand-app">HOS Simulator</div>
           <div className="brand-ver">
-            {/* eslint-disable-next-line no-undef */}
-            truckx-hos v{typeof __HOS_VERSION__ !== 'undefined' ? __HOS_VERSION__ : '?'}
+            <span>truckx-hos</span>
+            <select
+              className="version-select"
+              value={hosVersion}
+              onChange={(e) => setHosVersion(e.target.value)}
+              title="Replay this scan against a different library version"
+            >
+              {HOS_VERSION_OPTIONS.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.id === 'current' ? `v${CURRENT_LIB_VERSION} (current)` : `v${v.label}`}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </div>

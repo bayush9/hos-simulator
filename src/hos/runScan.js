@@ -1,30 +1,30 @@
-// scanAllStates is exported from hosUsa (USA-specific, matches the flat hosSettings shape).
-// The build* visual helpers live in the package's index.js.
+// scanAllStates and the build* visual helpers are resolved per-version — see
+// ./versions.js. "current" is the linked @truckxinc/truckx-hos package;
+// everything else is a vendored source snapshot of an older tag, so a
+// version dropdown can replay the exact same payload through it.
 import moment from 'moment-timezone';
-import { scanAllStates } from '@truckxinc/truckx-hos/hosUsa.js';
-import {
-  buildDriveAction,
-  buildDutyAction,
-  buildCurrentCycle,
-  buildCircularAction
-} from '@truckxinc/truckx-hos';
+import { loadHosVersion, DEFAULT_HOS_VERSION } from './versions.js';
 import { withSimulatedNow } from '../time/timeTravel.js';
 
 /**
- * Run a full HOS scan with an optional simulated "now".
+ * Run a full HOS scan with an optional simulated "now", against a selected
+ * library version.
  *
  * The library is smart enough to carry the last event forward across gaps
  * (defaulting to OFF_DUTY if there is no prior event), so we pass exactly
  * what the UI shows — no synthetic midnights, no padding.
+ *
+ * @returns {Promise<{result, visuals, error, sortedEventList}>}
  */
-export function runScan(payload) {
+export async function runScan(payload) {
   const {
     eventList,
     hosSettings,
     prevDayInfo,
     lastDay = '',
     exemptions = [],
-    simulatedNow = null
+    simulatedNow = null,
+    version = DEFAULT_HOS_VERSION
   } = payload;
 
   // Deep-clone events — scanAllStates mutates each event (adds errorList, etc.).
@@ -49,10 +49,6 @@ export function runScan(payload) {
   const hosSettingsForScan = { ...hosSettings };
   const exemptionsForScan = exemptions.map((e) => ({ ...e }));
 
-  let error = null;
-  let result = null;
-  let visuals = null;
-
   // scanAllStates dereferences stateChangeList[0] unconditionally — return
   // an empty-but-shaped result instead of crashing when the tester wipes
   // their events.
@@ -65,7 +61,14 @@ export function runScan(payload) {
     };
   }
 
+  let error = null;
+  let result = null;
+  let visuals = null;
+
   try {
+    const { scanAllStates, buildDriveAction, buildDutyAction, buildCurrentCycle, buildCircularAction } =
+      await loadHosVersion(version);
+
     withSimulatedNow(simulatedNow, () => {
       result = scanAllStates(
         sorted,
